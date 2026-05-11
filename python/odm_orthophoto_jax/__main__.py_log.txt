@@ -1,0 +1,16 @@
+Reading mesh file... ../capsule.obj
+Mesh file read.
+
+Model bounds x : -1.0 -> 1.0
+Model bounds y : -1.0 -> 1.0
+Model area : 4.0m2
+Model resolution, width x height : 200x200
+Translating and scaling mesh...
+.. mesh translated and scaled.
+
+Rendering the ortho photo...
+Material 0 rendered.
+... model rendered
+
+Writing ortho photo to /tmp/py_hi.tif
+Orthophoto generation done.

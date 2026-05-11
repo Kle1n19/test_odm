@@ -1,0 +1,7 @@
+/home/kle1n19/Desktop/odm_orthophoto/build/CMakeFiles/odm_orthophoto.dir
+/home/kle1n19/Desktop/odm_orthophoto/build/CMakeFiles/edit_cache.dir
+/home/kle1n19/Desktop/odm_orthophoto/build/CMakeFiles/rebuild_cache.dir
+/home/kle1n19/Desktop/odm_orthophoto/build/CMakeFiles/list_install_components.dir
+/home/kle1n19/Desktop/odm_orthophoto/build/CMakeFiles/install.dir
+/home/kle1n19/Desktop/odm_orthophoto/build/CMakeFiles/install/local.dir
+/home/kle1n19/Desktop/odm_orthophoto/build/CMakeFiles/install/strip.dir

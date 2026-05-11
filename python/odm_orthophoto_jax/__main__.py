@@ -1,0 +1,15 @@
+"""Entry point: ``python -m odm_orthophoto_jax``."""
+
+from __future__ import annotations
+
+import sys
+
+from .pipeline import run
+
+
+def main() -> int:
+    return run(sys.argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
