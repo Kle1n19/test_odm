@@ -26,7 +26,7 @@ from .geometry import (
 from .logger import Logger
 from .obj_loader import Mesh, load_obj
 from .output import write_corner_file, write_tiff
-from .rasterizer import make_initial_buffers, render_material
+from .rasterizer import active_backend, make_initial_buffers, render_material
 from .texture import MAX_VALUE, Texture, load_texture
 
 
@@ -73,6 +73,8 @@ def create_orthophoto(args: Args, log: Logger | None = None) -> int:
 
     if not args.input_files:
         raise ValueError("Failed to create ortho photo, no texture meshes given.")
+
+    log(f"Rasterizer backend: {active_backend()} (JAX default: {jax.default_backend()})\n")
 
     band_descriptions = _band_descriptions(args.bands_order)
 
