@@ -17,6 +17,7 @@ Usage
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 import tempfile
@@ -201,9 +202,24 @@ def main(argv: Optional[list[str]] = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    cpp_bin: Optional[Path] = args.cpp if args.cpp and args.cpp.exists() else None
-    if args.cpp and not cpp_bin:
-        print(f"warning: C++ binary not found at {args.cpp}; skipping baseline", file=sys.stderr)
+    # Treat the C++ baseline as enabled only if --cpp points at a real,
+    # executable file. Empty strings, missing paths, and directories (e.g.
+    # Path("") → ".") all degrade gracefully to "JAX-only" mode rather than
+    # blowing up with a confusing PermissionError mid-run.
+    raw = str(args.cpp).strip() if args.cpp is not None else ""
+    cpp_bin: Optional[Path] = None
+    if raw and raw != ".":
+        p = Path(raw)
+        if p.is_file() and os.access(p, os.X_OK):
+            cpp_bin = p
+        else:
+            print(
+                f"warning: C++ binary not usable at {p} "
+                f"(exists={p.exists()}, is_file={p.is_file()}, "
+                f"executable={p.exists() and os.access(p, os.X_OK)}); "
+                "skipping baseline",
+                file=sys.stderr,
+            )
 
     return benchmark(args.inputs, args.resolution, cpp_bin, warmup=not args.no_warmup)
 

@@ -2,33 +2,33 @@ odm_orthophoto_jax_log.txt
 
 Arguments given
 -inputFiles
-odm_texturing_25d/odm_textured_model_geo.obj
+capsule.obj
 -resolution
 5.0
 -outputFile
-/tmp/tmpuvpgy40w/jax_warm.tif
+/tmp/tmpx7_9ryby/jax_warm.tif
 
 Resolution count was set to: 5.0pixels/meter
-Writing output to: /tmp/tmpuvpgy40w/jax_warm.tif
+Writing output to: /tmp/tmpx7_9ryby/jax_warm.tif
 
 JAX backend: gpu
 JAX devices: ['cuda:0']
 Bbox-local tile: 64x64, chunk: 2048
 
-Reading mesh file... odm_texturing_25d/odm_textured_model_geo.obj
+Reading mesh file... capsule.obj
 Mesh file read.
 
 Set boundary to contain entire model.
 Boundary points:
-Point 1: -393.5786437988281 -651.909423828125
-Point 2: -393.5786437988281 645.9635620117188
-Point 3: 297.8966369628906 645.9635620117188
-Point 4: 297.8966369628906 -651.909423828125
+Point 1: -1.0 -1.0
+Point 2: -1.0 1.0
+Point 3: 1.0 1.0
+Point 4: 1.0 -1.0
 
-Model bounds x : -393.5786437988281 -> 297.8966369628906
-Model bounds y : -651.909423828125 -> 645.9635620117188
-Model area : 897447.0872766562m2
-Model resolution, width x height : 3458x6490
+Model bounds x : -1.0 -> 1.0
+Model bounds y : -1.0 -> 1.0
+Model area : 4.0m2
+Model resolution, width x height : 10x10
 Translating and scaling mesh...
 .. mesh translated and scaled.
 
@@ -36,28 +36,7 @@ Rendering the ortho photo...
 Texture channels: 3
 Texture depth: 8bit
 Material 0 rendered.
-Material 1 rendered.
-Material 2 rendered.
-Material 3 rendered.
-Material 4 rendered.
-Material 5 rendered.
-Material 6 rendered.
-Material 7 rendered.
-Material 8 rendered.
-Material 9 rendered.
-Material 10 rendered.
-Material 11 rendered.
-Material 12 rendered.
-Material 13 rendered.
-Material 14 rendered.
-Material 15 rendered.
-Material 16 rendered.
-Material 17 rendered.
-Material 18 rendered.
-Material 19 rendered.
-Material 20 rendered.
-Material 21 rendered.
 ... model rendered
 
-Writing ortho photo to /tmp/tmpuvpgy40w/jax_warm.tif
+Writing ortho photo to /tmp/tmpx7_9ryby/jax_warm.tif
 Orthophoto generation done.
