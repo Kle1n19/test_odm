@@ -1,18 +1,25 @@
 # odm_orthophoto_jax
 
-Python + JAX port of the C++ `odm_orthophoto` rasterizer in [`../src/`](../src/).
+Python+JAX port of the C++ `odm_orthophoto` rasterizer in [`../src/`](../src/).
 
-The two implementations target *visual equivalence* (matching alpha mask and
-small RGB delta), not bit-exact parity.
+The package mirrors `src/` 1:1:
+
+| Python file | C++ counterpart |
+| --- | --- |
+| `odm_orthophoto_jax/main.py` | `src/main.cpp` |
+| `odm_orthophoto_jax/OdmOrthoPhoto.py` | `src/OdmOrthoPhoto.{hpp,cpp}` |
+| `odm_orthophoto_jax/Logger.py` | `src/Logger.{hpp,cpp}` |
+
+`OdmOrthoPhoto.py` implements the full pipeline — argument parsing, OBJ/MTL
+loading, bounds, ROI transform, sliver test, JAX rasterizer, alpha
+finalization, TIFF write, corner-file write — as one class, member-for-member
+with the C++ original.
 
 ## Install
 
 ```bash
 pip install -e .
 ```
-
-Dependencies: `jax`, `jaxlib`, `numpy`, `opencv-python`, `tifffile`. Pytest is
-optional for the test suite.
 
 ## CLI
 
@@ -24,53 +31,87 @@ python -m odm_orthophoto_jax \
     -bands red,green,blue
 ```
 
-Supported flags mirror the C++ tool: `-inputFiles`, `-resolution`,
+Supported flags match the C++ tool exactly: `-inputFiles`, `-resolution`,
 `-outputFile`, `-outputCornerFile`, `-bands`, `-verbose`, `-logFile`, `-help`.
 
-## Layout
+## JAX rasterizer
 
-| File | Mirrors |
-| --- | --- |
-| `cli.py` | `OdmOrthoPhoto::parseArguments` |
-| `obj_loader.py` | `OdmOrthoPhoto::loadObjFile` (incl. MTL) |
-| `texture.py` | `cv::imread + BGR→RGB` block |
-| `geometry.py` | `computeBoundsForModel`, `getROITransform`, `isSliverPolygon`, mesh split |
-| `rasterizer.py` | `drawTexturedTriangle` + `renderPixel` (JAX `fori_loop`) |
-| `output.py` | `saveTIFF`, `finalizeAlphaBand`, corner-file write |
-| `pipeline.py` | `createOrthoPhoto`, `run` |
-| `logger.py` | `Logger.{hpp,cpp}` |
+The kernel mirrors `OdmOrthoPhoto::drawTexturedTriangle`:
 
-## JAX strategy
+- triangles processed in C++ order via `jax.lax.fori_loop`
+- depth test `z >= depth` (so equal-Z later triangles overwrite — matches C++
+  last-writer-wins on ties)
+- 3D sliver test (cross-product magnitude / 2 against `FLT_EPSILON`)
+- C++ barycentric formula
+- V-flipped bilinear texture sampling
 
-The rasterizer keeps the C++ semantics intact (per-triangle atomic depth
-updates) but vectorises everything inside one triangle. Each `fori_loop`
-iteration computes barycentrics for **every pixel of the image at once** and
-uses `jnp.where` to combine the masked update into the colour, alpha, and
-depth buffers. The kernel is JIT-compiled once per `(H, W)` signature.
+Triangle counts are padded to a fixed ladder (32/128/512/…) so the JIT cache
+is reused across materials. The same kernel runs on whatever device JAX
+picks — no GPU/TPU fork.
 
-For dense ortho images this is asymptotically `O(F · H · W)` work but the
-inner loop is fully SIMD-friendly. If a future workload is dominated by tiny
-triangles, swap the inner image grid for a `dynamic_slice` tile keyed on the
-triangle bbox (see notes in the original plan).
+## Testing parity with the C++ binary
 
-## Tests
+Build the C++ binary at `build/odm_orthophoto` first (CMake), then run any of:
+
+### 1. Side-by-side on the capsule fixture
 
 ```bash
-python -m pytest
+./build/odm_orthophoto \
+    -inputFiles capsule.obj -resolution 200 \
+    -outputFile /tmp/capsule_cpp.tif \
+    -outputCornerFile /tmp/capsule_cpp.corners
+
+python -m odm_orthophoto_jax \
+    -inputFiles capsule.obj -resolution 200 \
+    -outputFile /tmp/capsule_jax.tif \
+    -outputCornerFile /tmp/capsule_jax.corners
 ```
 
-Covers OBJ parsing, geometry helpers, the JAX kernel (single triangle, depth
-ordering, off-screen, sliver), and the full pipeline on `capsule.obj`.
-
-## Benchmarking
+Compare:
 
 ```bash
-python -m odm_orthophoto_jax.benchmark \
-    --obj ../capsule.obj \
-    --resolution 200 \
-    --cpp ../build/odm_orthophoto \
-    --warmup
+python - <<'PY'
+import tifffile, numpy as np
+a = tifffile.imread('/tmp/capsule_cpp.tif')
+b = tifffile.imread('/tmp/capsule_jax.tif')
+print("shapes:", a.shape, b.shape)
+alpha_a, alpha_b = a[..., -1] > 0, b[..., -1] > 0
+iou = (alpha_a & alpha_b).sum() / max((alpha_a | alpha_b).sum(), 1)
+covered = alpha_a & alpha_b
+delta = np.abs(a[..., :-1].astype(int) - b[..., :-1].astype(int))[covered].mean()
+print(f"alpha IoU: {iou:.4f}  |  mean RGB delta on covered: {delta:.3f}")
+PY
+diff /tmp/capsule_cpp.corners /tmp/capsule_jax.corners
 ```
 
-Prints wall-time for both implementations plus an alpha-mask agreement and
-mean RGB delta on the rendered region.
+### 2. Multi-material fixture (4 materials)
+
+```bash
+./build/odm_orthophoto -inputFiles files/odm_textured_model_geo.obj \
+    -resolution 50 -outputFile /tmp/odm_cpp.tif
+python -m odm_orthophoto_jax -inputFiles files/odm_textured_model_geo.obj \
+    -resolution 50 -outputFile /tmp/odm_jax.tif
+```
+
+### 3. Stress fixture (~90 materials)
+
+```bash
+./build/odm_orthophoto -inputFiles odm_texturing/odm_textured_model_geo.obj \
+    -resolution 25 -outputFile /tmp/big_cpp.tif
+python -m odm_orthophoto_jax -inputFiles odm_texturing/odm_textured_model_geo.obj \
+    -resolution 25 -outputFile /tmp/big_jax.tif
+```
+
+### 4. Automated pytest
+
+```bash
+cd python && pytest tests/test_parity.py -v          # capsule
+cd python && pytest tests/test_parity.py -v -m slow  # also the 4-material fixture
+```
+
+The parity test asserts:
+
+- shape match
+- alpha-mask IoU ≥ 0.99 (≥ 0.95 on the multi-material fixture)
+- mean RGB delta ≤ 2 on covered pixels (≤ 4 on the multi-material fixture)
+- corner files are byte-identical

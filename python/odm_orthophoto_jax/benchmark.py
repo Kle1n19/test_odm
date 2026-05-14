@@ -1,110 +1,212 @@
-"""Side-by-side timing harness for the C++ binary and the JAX pipeline.
+"""Benchmark harness for the JAX port vs the C++ binary.
 
-Usage::
+Runs each input OBJ once with the C++ baseline and twice with the JAX port
+(cold + warm, to separate the JIT compilation cost from steady-state work).
+Reports wall-time, alpha-mask IoU, and mean RGB delta on covered pixels.
 
-    python -m odm_orthophoto_jax.benchmark --obj ../capsule.obj --resolution 100 \
-        --cpp ../build/odm_orthophoto
+Usage
+-----
+::
 
-Run with ``--warmup`` to discount the first JAX JIT compile from the timed run.
+    python -m odm_orthophoto_jax.benchmark \
+        --resolution 200 \
+        --cpp ./build/odm_orthophoto \
+        capsule.obj files/odm_textured_model_geo.obj
 """
 
 from __future__ import annotations
 
 import argparse
 import subprocess
+import sys
+import tempfile
 import time
 from pathlib import Path
+from typing import Iterable, Optional, Tuple
 
-import jax
 import numpy as np
 import tifffile
+from tqdm import tqdm
 
-from .cli import Args
-from .pipeline import create_orthophoto
-
-
-def _time_cpp(binary: Path, obj: Path, resolution: float, output: Path) -> float:
-    cmd = [
-        str(binary),
-        "-inputFiles",
-        str(obj),
-        "-resolution",
-        str(resolution),
-        "-outputFile",
-        str(output),
-    ]
-    start = time.perf_counter()
-    subprocess.run(cmd, check=True, capture_output=True)
-    return time.perf_counter() - start
+from .OdmOrthoPhoto import OdmOrthoPhoto
 
 
-def _time_python(obj: Path, resolution: float, output: Path, warmup: bool) -> float:
-    args = Args(
-        input_files=[str(obj)],
-        output_file=str(output),
-        resolution=resolution,
+def _run_cpp(cpp_bin: Path, obj: Path, resolution: float, out_tif: Path) -> float:
+    t0 = time.perf_counter()
+    subprocess.run(
+        [
+            str(cpp_bin),
+            "-inputFiles", str(obj),
+            "-resolution", str(resolution),
+            "-outputFile", str(out_tif),
+        ],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
     )
-    if warmup:
-        # JIT compiles per tile-size bucket, and bucket distribution depends on
-        # resolution — so we warm at the same resolution to ensure all kernels
-        # the timed run will hit are already compiled.
-        warm = Args(
-            input_files=[str(obj)],
-            output_file=str(output.with_suffix(".warm.tif")),
-            resolution=resolution,
+    return time.perf_counter() - t0
+
+
+def _run_jax(obj: Path, resolution: float, out_tif: Path) -> float:
+    t0 = time.perf_counter()
+    rc = OdmOrthoPhoto().run([
+        "odm_orthophoto_jax",
+        "-inputFiles", str(obj),
+        "-resolution", str(resolution),
+        "-outputFile", str(out_tif),
+    ])
+    if rc != 0:
+        raise RuntimeError(f"JAX run failed with rc={rc}")
+    return time.perf_counter() - t0
+
+
+def _compare(cpp_tif: Path, jax_tif: Path) -> Tuple[Tuple[int, ...], float, float]:
+    a = tifffile.imread(str(cpp_tif))
+    b = tifffile.imread(str(jax_tif))
+    if a.shape != b.shape:
+        raise RuntimeError(f"shape mismatch: cpp={a.shape} jax={b.shape}")
+    alpha_a = a[..., -1] > 0
+    alpha_b = b[..., -1] > 0
+    union = (alpha_a | alpha_b).sum()
+    iou = 1.0 if union == 0 else float((alpha_a & alpha_b).sum() / union)
+    covered = alpha_a & alpha_b
+    if covered.any():
+        delta = float(
+            np.abs(
+                a[..., :-1].astype(np.int32) - b[..., :-1].astype(np.int32)
+            )[covered].mean()
         )
-        create_orthophoto(warm)
-        jax.block_until_ready(np.asarray(0.0))
-
-    start = time.perf_counter()
-    create_orthophoto(args)
-    jax.block_until_ready(np.asarray(0.0))
-    return time.perf_counter() - start
+    else:
+        delta = 0.0
+    return tuple(a.shape), iou, delta
 
 
-def _diff_summary(cpp_path: Path, py_path: Path) -> dict[str, float]:
-    cp = tifffile.imread(cpp_path)
-    py = tifffile.imread(py_path)
-    if cp.shape != py.shape:
-        return {"shape_mismatch": 1.0}
-    cp_alpha = cp[..., -1]
-    py_alpha = py[..., -1]
-    mask = (cp_alpha > 0) & (py_alpha > 0)
-    rgb_diff = np.abs(cp[..., :3].astype(int) - py[..., :3].astype(int))
-    return {
-        "alpha_match_pct": float(np.mean(cp_alpha == py_alpha) * 100),
-        "mean_rgb_abs_diff": float(rgb_diff[mask].mean()) if mask.any() else 0.0,
-    }
+def _human(seconds: float) -> str:
+    if seconds < 1.0:
+        return f"{seconds * 1000:.1f} ms"
+    return f"{seconds:.3f} s"
 
 
-def main() -> int:
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--obj", required=True, type=Path)
-    p.add_argument("--resolution", required=True, type=float)
-    p.add_argument("--cpp", type=Path, default=None,
-                   help="Path to C++ binary; if omitted, only the JAX run is timed.")
-    p.add_argument("--warmup", action="store_true")
-    p.add_argument("--out-dir", type=Path, default=Path("/tmp"))
-    args = p.parse_args()
+def benchmark(
+    objs: Iterable[Path],
+    resolution: float,
+    cpp_bin: Optional[Path],
+    warmup: bool,
+) -> int:
+    fmt = "{:<40s}  {:>10s}  {:>10s}  {:>10s}  {:>10s}  {:>7s}  {:>9s}"
+    print(
+        fmt.format(
+            "input",
+            "C++",
+            "JAX cold",
+            "JAX warm",
+            "speedup*",
+            "α IoU",
+            "ΔRGB",
+        )
+    )
+    print("-" * 110)
 
-    py_out = args.out_dir / "bench_python.tif"
-    if args.warmup:
-        print("Warming up JAX JIT (first run compiles kernels, not counted)...")
-    print("Running Python+JAX pipeline...")
-    py_t = _time_python(args.obj, args.resolution, py_out, warmup=args.warmup)
-    print(f"Python+JAX: {py_t:.3f}s  → {py_out}")
+    # Warm the JAX import + kernel cache once so the first per-file measurement
+    # isn't polluted by import-time work (it stays in JIT-cache-miss territory
+    # only for the first triangle-count signature anyway).
+    if warmup and objs:
+        first = next(iter(objs))
+        with tempfile.TemporaryDirectory() as tmp:
+            try:
+                _run_jax(first, resolution, Path(tmp) / "warmup.tif")
+            except Exception:
+                pass
 
-    if args.cpp is not None:
-        cpp_out = args.out_dir / "bench_cpp.tif"
-        print("Running C++ pipeline...")
-        cpp_t = _time_cpp(args.cpp, args.obj, args.resolution, cpp_out)
-        print(f"C++       : {cpp_t:.3f}s  → {cpp_out}")
-        print("Comparing outputs...")
-        for k, v in _diff_summary(cpp_out, py_out).items():
-            print(f"  {k}: {v}")
+    rc_summary = 0
+    objs = list(objs)
+    outer = tqdm(objs, desc="Benchmarking", unit="obj", disable=len(objs) <= 1)
+    for obj in outer:
+        outer.set_postfix_str(str(obj))
+        if not obj.exists():
+            print(f"{obj}: missing — skipped")
+            rc_summary = 1
+            continue
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            cpp_tif = tmp / "cpp.tif"
+            jax_cold = tmp / "jax_cold.tif"
+            jax_warm = tmp / "jax_warm.tif"
 
-    return 0
+            t_cpp = (
+                _run_cpp(cpp_bin, obj, resolution, cpp_tif) if cpp_bin else float("nan")
+            )
+            t_cold = _run_jax(obj, resolution, jax_cold)
+            t_warm = _run_jax(obj, resolution, jax_warm)
+
+            if cpp_bin and cpp_tif.exists():
+                shape, iou, delta = _compare(cpp_tif, jax_warm)
+                speedup = (
+                    f"{t_cpp / t_warm:.2f}x" if t_warm > 0 else "—"
+                )
+                iou_s = f"{iou:.4f}"
+                delta_s = f"{delta:.3f}"
+            else:
+                speedup = "—"
+                iou_s = "—"
+                delta_s = "—"
+
+            print(
+                fmt.format(
+                    str(obj),
+                    _human(t_cpp) if cpp_bin else "—",
+                    _human(t_cold),
+                    _human(t_warm),
+                    speedup,
+                    iou_s,
+                    delta_s,
+                )
+            )
+
+    print()
+    print("* speedup = C++ wall time / JAX warm wall time (>1 means JAX is faster)")
+    return rc_summary
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="odm_orthophoto_jax.benchmark",
+        description="Benchmark the JAX port against the C++ binary on one or more OBJ files.",
+    )
+    parser.add_argument(
+        "inputs",
+        nargs="+",
+        type=Path,
+        help="OBJ files to benchmark (one row per file).",
+    )
+    parser.add_argument(
+        "--resolution",
+        type=float,
+        default=200.0,
+        help="Pixels per meter (passed through to both binaries).",
+    )
+    parser.add_argument(
+        "--cpp",
+        type=Path,
+        default=Path("build/odm_orthophoto"),
+        help=(
+            "Path to the C++ odm_orthophoto binary. Pass '' to skip the C++ "
+            "baseline and only time the JAX port."
+        ),
+    )
+    parser.add_argument(
+        "--no-warmup",
+        action="store_true",
+        help="Skip the dedicated warmup pass before the measured runs.",
+    )
+    args = parser.parse_args(argv)
+
+    cpp_bin: Optional[Path] = args.cpp if args.cpp and args.cpp.exists() else None
+    if args.cpp and not cpp_bin:
+        print(f"warning: C++ binary not found at {args.cpp}; skipping baseline", file=sys.stderr)
+
+    return benchmark(args.inputs, args.resolution, cpp_bin, warmup=not args.no_warmup)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

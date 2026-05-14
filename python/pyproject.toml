@@ -15,7 +15,7 @@ dependencies = [
 test = ["pytest>=7"]
 
 [project.scripts]
-odm_orthophoto_jax = "odm_orthophoto_jax.__main__:main"
+odm_orthophoto_jax = "odm_orthophoto_jax.main:main"
 
 [build-system]
 requires = ["setuptools>=61"]

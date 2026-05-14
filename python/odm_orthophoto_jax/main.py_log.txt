@@ -1,0 +1,42 @@
+/home/kle1n19/Desktop/odm_orthophoto/python/odm_orthophoto_jax/main.py_log.txt
+
+Arguments given
+-inputFiles
+capsule.obj
+-resolution
+50
+-outputFile
+/tmp/ortho_test/jax.tif
+
+Resolution count was set to: 50.0pixels/meter
+Writing output to: /tmp/ortho_test/jax.tif
+
+JAX backend: gpu
+JAX devices: ['cuda:0']
+Bbox-local tile: 64x64, chunk: 2048
+
+Reading mesh file... capsule.obj
+Mesh file read.
+
+Set boundary to contain entire model.
+Boundary points:
+Point 1: -1.0 -1.0
+Point 2: -1.0 1.0
+Point 3: 1.0 1.0
+Point 4: 1.0 -1.0
+
+Model bounds x : -1.0 -> 1.0
+Model bounds y : -1.0 -> 1.0
+Model area : 4.0m2
+Model resolution, width x height : 100x100
+Translating and scaling mesh...
+.. mesh translated and scaled.
+
+Rendering the ortho photo...
+Texture channels: 3
+Texture depth: 8bit
+Material 0 rendered.
+... model rendered
+
+Writing ortho photo to /tmp/ortho_test/jax.tif
+Orthophoto generation done.

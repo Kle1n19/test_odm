@@ -1,31 +1,31 @@
-../build/odm_orthophoto_log.txt
+build/odm_orthophoto_log.txt
 
 Arguments given
 -inputFiles
-../odm_texturing/odm_textured_model_geo.obj
+odm_texturing_25d/odm_textured_model_geo.obj
 -resolution
 5.0
 -outputFile
-/tmp/bench_cpp.tif
+/tmp/tmpuvpgy40w/cpp.tif
 
 Resolution count was set to: 5pixels/meter
-Writing output to: /tmp/bench_cpp.tif
+Writing output to: /tmp/tmpuvpgy40w/cpp.tif
 
-Reading mesh file... ../odm_texturing/odm_textured_model_geo.obj
+Reading mesh file... odm_texturing_25d/odm_textured_model_geo.obj
 Mesh file read.
 
-Number of faces in the model 345588
+Number of faces in the model 388389
 Set boundary to contain entire model.
 Boundary points:
-Point 1: -372.993 -653.423
-Point 2: -372.993 639.376
-Point 3: 301.981 639.376
-Point 4: 301.981 -653.423
+Point 1: -393.579 -651.909
+Point 2: -393.579 645.964
+Point 3: 297.897 645.964
+Point 4: 297.897 -651.909
 
-Model bounds x : -372.993 -> 301.981
-Model bounds y : -653.423 -> 639.376
-Model area : 872605m2
-Model resolution, width x height : 3375x6464
+Model bounds x : -393.579 -> 297.897
+Model bounds y : -651.909 -> 645.964
+Model area : 897447m2
+Model resolution, width x height : 3458x6490
 Translating and scaling mesh...
 .. mesh translated and scaled.
 
@@ -33,7 +33,6 @@ Rendering the ortho photo...
 Texture channels: 3
 Texture depth: 8bit
 Material 0 rendered.
-Warning: Sliver polygon found at face index 23813
 Material 1 rendered.
 Material 2 rendered.
 Material 3 rendered.
@@ -55,79 +54,7 @@ Material 18 rendered.
 Material 19 rendered.
 Material 20 rendered.
 Material 21 rendered.
-Material 22 rendered.
-Material 23 rendered.
-Material 24 rendered.
-Material 25 rendered.
-Material 26 rendered.
-Material 27 rendered.
-Material 28 rendered.
-Material 29 rendered.
-Material 30 rendered.
-Material 31 rendered.
-Material 32 rendered.
-Material 33 rendered.
-Material 34 rendered.
-Material 35 rendered.
-Material 36 rendered.
-Material 37 rendered.
-Material 38 rendered.
-Material 39 rendered.
-Material 40 rendered.
-Material 41 rendered.
-Material 42 rendered.
-Material 43 rendered.
-Material 44 rendered.
-Material 45 rendered.
-Material 46 rendered.
-Material 47 rendered.
-Material 48 rendered.
-Material 49 rendered.
-Material 50 rendered.
-Material 51 rendered.
-Material 52 rendered.
-Material 53 rendered.
-Material 54 rendered.
-Material 55 rendered.
-Material 56 rendered.
-Material 57 rendered.
-Material 58 rendered.
-Material 59 rendered.
-Material 60 rendered.
-Material 61 rendered.
-Material 62 rendered.
-Material 63 rendered.
-Material 64 rendered.
-Material 65 rendered.
-Material 66 rendered.
-Material 67 rendered.
-Material 68 rendered.
-Material 69 rendered.
-Material 70 rendered.
-Material 71 rendered.
-Material 72 rendered.
-Material 73 rendered.
-Material 74 rendered.
-Material 75 rendered.
-Material 76 rendered.
-Material 77 rendered.
-Material 78 rendered.
-Material 79 rendered.
-Material 80 rendered.
-Material 81 rendered.
-Material 82 rendered.
-Material 83 rendered.
-Material 84 rendered.
-Material 85 rendered.
-Material 86 rendered.
-Material 87 rendered.
-Material 88 rendered.
-Material 89 rendered.
-Material 90 rendered.
-Material 91 rendered.
-Material 92 rendered.
-Material 93 rendered.
 ... model rendered
 
-Writing ortho photo to /tmp/bench_cpp.tif
+Writing ortho photo to /tmp/tmpuvpgy40w/cpp.tif
 Orthophoto generation done.
