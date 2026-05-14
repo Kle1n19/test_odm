@@ -1,0 +1,45 @@
+/home/kle1n19/Desktop/odm_orthophoto/python/odm_orthophoto_jax_tpu/main.py_log.txt
+
+Arguments given
+-inputFiles
+files/odm_textured_model_geo.obj
+-resolution
+25
+-outputFile
+/tmp/ortho_tpu/geo.tif
+
+Resolution count was set to: 25.0pixels/meter
+Writing output to: /tmp/ortho_tpu/geo.tif
+
+JAX backend: gpu
+JAX devices: ['cuda:0']
+Bbox-local tile: 64x64, chunk: 2048
+
+Reading mesh file... files/odm_textured_model_geo.obj
+Mesh file read.
+
+Set boundary to contain entire model.
+Boundary points:
+Point 1: -40.25794982910156 -56.12282180786133
+Point 2: -40.25794982910156 34.88833999633789
+Point 3: 63.400123596191406 34.88833999633789
+Point 4: 63.400123596191406 -56.12282180786133
+
+Model bounds x : -40.25794982910156 -> 63.400123596191406
+Model bounds y : -56.12282180786133 -> 34.88833999633789
+Model area : 9434.041692820902m2
+Model resolution, width x height : 2592x2276
+Translating and scaling mesh...
+.. mesh translated and scaled.
+
+Rendering the ortho photo...
+Texture channels: 3
+Texture depth: 8bit
+Material 0 rendered.
+Material 1 rendered.
+Material 2 rendered.
+Material 3 rendered.
+... model rendered
+
+Writing ortho photo to /tmp/ortho_tpu/geo.tif
+Orthophoto generation done.

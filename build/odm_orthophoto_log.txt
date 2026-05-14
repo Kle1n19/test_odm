@@ -1,60 +1,86 @@
-build/odm_orthophoto_log.txt
+./build/odm_orthophoto_log.txt
 
 Arguments given
 -inputFiles
-odm_texturing_25d/odm_textured_model_geo.obj
+files/odm_textured_model_geo.obj
 -resolution
-5.0
+25
 -outputFile
-/tmp/tmpuvpgy40w/cpp.tif
+/tmp/ortho_tpu/geo_cpp.tif
 
-Resolution count was set to: 5pixels/meter
-Writing output to: /tmp/tmpuvpgy40w/cpp.tif
+Resolution count was set to: 25pixels/meter
+Writing output to: /tmp/ortho_tpu/geo_cpp.tif
 
-Reading mesh file... odm_texturing_25d/odm_textured_model_geo.obj
+Reading mesh file... files/odm_textured_model_geo.obj
 Mesh file read.
 
-Number of faces in the model 388389
+Number of faces in the model 358010
 Set boundary to contain entire model.
 Boundary points:
-Point 1: -393.579 -651.909
-Point 2: -393.579 645.964
-Point 3: 297.897 645.964
-Point 4: 297.897 -651.909
+Point 1: -40.2579 -56.1228
+Point 2: -40.2579 34.8883
+Point 3: 63.4001 34.8883
+Point 4: 63.4001 -56.1228
 
-Model bounds x : -393.579 -> 297.897
-Model bounds y : -651.909 -> 645.964
-Model area : 897447m2
-Model resolution, width x height : 3458x6490
+Model bounds x : -40.2579 -> 63.4001
+Model bounds y : -56.1228 -> 34.8883
+Model area : 9434.04m2
+Model resolution, width x height : 2592x2276
 Translating and scaling mesh...
 .. mesh translated and scaled.
 
 Rendering the ortho photo...
 Texture channels: 3
 Texture depth: 8bit
+Warning: Sliver polygon found at face index 27554
+Warning: Sliver polygon found at face index 56077
+Warning: Sliver polygon found at face index 64595
+Warning: Sliver polygon found at face index 93928
+Warning: Sliver polygon found at face index 113569
+Warning: Sliver polygon found at face index 113573
+Warning: Sliver polygon found at face index 115070
+Warning: Sliver polygon found at face index 121171
+Warning: Sliver polygon found at face index 121939
+Warning: Sliver polygon found at face index 136342
+Warning: Sliver polygon found at face index 145209
+Warning: Sliver polygon found at face index 146442
+Warning: Sliver polygon found at face index 146574
+Warning: Sliver polygon found at face index 229162
+Warning: Sliver polygon found at face index 244384
+Warning: Sliver polygon found at face index 280056
+Warning: Sliver polygon found at face index 305218
+Warning: Sliver polygon found at face index 315880
+Warning: Sliver polygon found at face index 324494
+Warning: Sliver polygon found at face index 347679
+Warning: Sliver polygon found at face index 355880
 Material 0 rendered.
+Warning: Sliver polygon found at face index 356937
+Warning: Sliver polygon found at face index 356941
 Material 1 rendered.
 Material 2 rendered.
+Warning: Sliver polygon found at face index 357959
+Warning: Sliver polygon found at face index 357962
+Warning: Sliver polygon found at face index 357963
+Warning: Sliver polygon found at face index 357964
+Warning: Sliver polygon found at face index 357965
+Warning: Sliver polygon found at face index 357967
+Warning: Sliver polygon found at face index 357970
+Warning: Sliver polygon found at face index 357971
+Warning: Sliver polygon found at face index 357973
+Warning: Sliver polygon found at face index 357974
+Warning: Sliver polygon found at face index 357976
+Warning: Sliver polygon found at face index 357979
+Warning: Sliver polygon found at face index 357988
+Warning: Sliver polygon found at face index 357989
+Warning: Sliver polygon found at face index 357990
+Warning: Sliver polygon found at face index 357995
+Warning: Sliver polygon found at face index 357997
+Warning: Sliver polygon found at face index 358000
+Warning: Sliver polygon found at face index 358002
+Warning: Sliver polygon found at face index 358003
+Warning: Sliver polygon found at face index 358009
 Material 3 rendered.
-Material 4 rendered.
-Material 5 rendered.
-Material 6 rendered.
-Material 7 rendered.
-Material 8 rendered.
-Material 9 rendered.
-Material 10 rendered.
-Material 11 rendered.
-Material 12 rendered.
-Material 13 rendered.
-Material 14 rendered.
-Material 15 rendered.
-Material 16 rendered.
-Material 17 rendered.
-Material 18 rendered.
-Material 19 rendered.
-Material 20 rendered.
-Material 21 rendered.
 ... model rendered
 
-Writing ortho photo to /tmp/tmpuvpgy40w/cpp.tif
+Writing ortho photo to /tmp/ortho_tpu/geo_cpp.tif
 Orthophoto generation done.
